@@ -72,6 +72,20 @@ export const channels = pgTable("channels", {
   }),
 });
 
+export const readStates = pgTable(
+  "read_states",
+  {
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    channelId: uuid()
+      .notNull()
+      .references(() => channels.id, { onDelete: "cascade" }),
+    lastReadMessageId: uuid().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.channelId] })],
+);
+
 export const messages = pgTable(
   "messages",
   {

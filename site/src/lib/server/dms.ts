@@ -20,6 +20,7 @@ export async function getOrCreateDm(userA: string, userB: string) {
     .insert(channels)
     .values({
       dmKey,
+      type: "dm",
     })
     .returning();
 

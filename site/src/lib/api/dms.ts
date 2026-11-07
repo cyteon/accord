@@ -1,8 +1,8 @@
-import { action, query, redirect } from "@solidjs/router";
+import { action, json, query, redirect } from "@solidjs/router";
 import { requireUser } from "../server/auth";
 import { sortPair } from "./friends";
 import db from "../server/db";
-import { channels, messages, users } from "../server/db/schema";
+import { channels, messages, readStates, users } from "../server/db/schema";
 import {
   and,
   desc,
@@ -48,7 +48,7 @@ export const getDm = query(async (otherId: string) => {
     .from(channels)
     .where(eq(channels.dmKey, dmKey));
 
-  const messageList = channel
+  let messageList = channel
     ? (
         await db
           .select({
@@ -57,6 +57,7 @@ export const getDm = query(async (otherId: string) => {
               username: users.username,
               displayName: users.displayName,
             },
+
             ...getTableColumns(messages),
           })
           .from(messages)
@@ -66,6 +67,15 @@ export const getDm = query(async (otherId: string) => {
           .limit(50)
       ).reverse()
     : [];
+
+  messageList = messageList.map((message) => ({
+    ...message,
+
+    channel: channel && {
+      id: channel.id,
+      type: channel.type,
+    },
+  }));
 
   return {
     channel,
@@ -125,6 +135,12 @@ export const sendDm = action(async (formData: FormData) => {
         username: self.username,
         displayName: self.displayName,
       },
+
+      channel: {
+        id: dm.id,
+        type: dm.type,
+      },
+
       ...message,
     },
   });
@@ -170,7 +186,9 @@ export const getDmList = query(async () => {
   const rows = await db
     .select({
       dmKey: channels.dmKey,
+      lastReadId: readStates.lastReadMessageId,
       lastMessage: {
+        id: messages.id,
         content: messages.content,
         authorId: messages.authorId,
         createdAt: messages.createdAt,
@@ -178,6 +196,13 @@ export const getDmList = query(async () => {
     })
     .from(channels)
     .innerJoin(messages, eq(messages.id, channels.lastMessageId))
+    .leftJoin(
+      readStates,
+      and(
+        eq(readStates.channelId, channels.id),
+        eq(readStates.userId, self.id),
+      ),
+    )
     .where(
       or(
         like(channels.dmKey, `${self.id}:%`),
@@ -188,12 +213,15 @@ export const getDmList = query(async () => {
 
   const dms = rows.map((row) => {
     const [userA, userB] = row.dmKey.split(":");
+    const isMine = row.lastMessage.authorId === self.id;
 
     return {
       otherId: userA === self.id ? userB : userA,
       lastMessage: {
         ...row.lastMessage,
-        isMine: row.lastMessage.authorId === self.id,
+        isMine,
+        unread:
+          !isMine && (!row.lastReadId || row.lastMessage.id > row.lastReadId),
       },
     };
   });
@@ -227,3 +255,35 @@ export const getDmList = query(async () => {
       : [];
   });
 }, "getDmList");
+
+export const readMessage = action(
+  async (channelId: string, messageId: string) => {
+    "use server";
+    const self = await requireUser();
+
+    const [channel] = await db
+      .select({ dmKey: channels.dmKey })
+      .from(channels)
+      .where(eq(channels.id, channelId));
+
+    if (!channel?.dmKey?.split(":").includes(self.id)) {
+      throw new Error("Not found");
+    }
+
+    await db
+      .insert(readStates)
+      .values({
+        userId: self.id,
+        channelId,
+        lastReadMessageId: messageId,
+      })
+      .onConflictDoUpdate({
+        target: [readStates.userId, readStates.channelId],
+        set: { lastReadMessageId: messageId },
+        setWhere: lt(readStates.lastReadMessageId, messageId),
+      });
+
+    return json(null, { revalidate: [getDmList.key] });
+  },
+  "readMessage",
+);

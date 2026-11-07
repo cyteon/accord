@@ -1,9 +1,14 @@
-import { createAsync, useParams, useSubmission } from "@solidjs/router";
+import {
+  createAsync,
+  useAction,
+  useParams,
+  useSubmission,
+} from "@solidjs/router";
 import { ArrowUp } from "lucide-solid";
 import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
 import HomeSidebar from "~/components/HomeSidebar";
 import Serverlist from "~/components/ServerList";
-import { getDm, getOlderMessages, sendDm } from "~/lib/api/dms";
+import { getDm, getOlderMessages, readMessage, sendDm } from "~/lib/api/dms";
 import { onEvent } from "~/lib/gateway";
 import { Message } from "~/lib/types/client/message";
 
@@ -40,6 +45,8 @@ export default function UserDM() {
     }),
   );
 
+  const read = useAction(readMessage);
+
   onCleanup(
     onEvent("MESSAGE_CREATE", (message: Message) => {
       if (!dm()) return;
@@ -52,7 +59,20 @@ export default function UserDM() {
       setList((prev) =>
         prev.some((m) => m.id === message.id) ? prev : [...prev, message],
       );
+
+      if (message.author.id !== dm()!.otherUser.id) return;
+      read(dm()!.channel?.id!, message.id);
     }),
+  );
+
+  createEffect(
+    on(
+      () => dm()?.channel?.id,
+      (channelId) => {
+        const lastId = list()[list().length - 1]?.id;
+        if (channelId && lastId) read(channelId, lastId);
+      },
+    ),
   );
 
   const onScroll = async (event: Event) => {
