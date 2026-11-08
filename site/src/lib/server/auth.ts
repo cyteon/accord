@@ -21,7 +21,7 @@ export async function requireUser() {
 
 export async function requireAdmin() {
   const user = await getUser();
-  if (!user.admin) throw redirect("/app");
+  if (!user?.admin) throw redirect("/app");
 
   return user;
 }

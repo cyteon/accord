@@ -9,7 +9,7 @@ export default function AdminOverview() {
   });
 
   return (
-    <div class="bg-panel w-full rounded-lg p-4 px-7">
+    <div class="bg-panel w-full rounded-lg p-5 px-7">
       <h1 class="text-2xl font-bold mb-4">Overview</h1>
 
       <div class="grid grid-cols-3 gap-4">
