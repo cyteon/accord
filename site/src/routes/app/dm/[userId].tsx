@@ -124,7 +124,7 @@ export default function UserDM() {
       <HomeSidebar />
 
       <div class="bg-panel w-full rounded-lg flex flex-col">
-        <div class="flex p-4 border-b items-center">
+        <div class="flex p-4 border-b items-center mb-2">
           <span class="bg-accent rounded-xs size-8 mr-4 justify-center items-center flex font-bold text-sm">
             {dm()?.otherUser.displayName[0].toUpperCase()}
           </span>
@@ -133,7 +133,7 @@ export default function UserDM() {
         </div>
 
         <div
-          class="p-4 flex flex-col-reverse overflow-y-auto h-full"
+          class="flex flex-col-reverse overflow-y-auto h-full"
           onScroll={onScroll}
         >
           <div class="flex flex-col">
@@ -141,9 +141,16 @@ export default function UserDM() {
               {(message, i) => (
                 <Show
                   when={!doGroup(i())}
-                  fallback={<p class="text-fg pl-12">{message.content}</p>}
+                  fallback={
+                    <p class="text-fg pl-16 hover:bg-hover">
+                      {message.content}
+                    </p>
+                  }
                 >
-                  <div class="flex" classList={{ "mt-2": i() > 0 }}>
+                  <div
+                    class="flex hover:bg-hover px-4 py-1"
+                    classList={{ "mt-2": i() > 0 }}
+                  >
                     <span class="bg-accent rounded-xs size-10 mr-2 justify-center items-center flex font-bold">
                       {message.author.displayName[0].toUpperCase()}
                     </span>

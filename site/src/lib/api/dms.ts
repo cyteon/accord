@@ -145,7 +145,7 @@ export const sendDm = action(async (formData: FormData) => {
     },
   });
 
-  return message;
+  return json(message, { revalidate: "none" });
 });
 
 export async function getOlderMessages(otherId: string, beforeId: string) {
