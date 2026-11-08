@@ -1,5 +1,9 @@
 import Redis from "ioredis";
+
+const sub = new Redis(process.env.REDIS_URL!);
 const redis = new Redis(process.env.REDIS_URL!);
+
+const userSockets = new Map<string, number>();
 
 async function identify(req: Request): Promise<string | null> {
   if (req.headers.get("origin") !== process.env.APP_ORIGIN) {
@@ -45,20 +49,38 @@ const server = Bun.serve<{ userId: string }>({
   websocket: {
     open(ws) {
       console.log(ws.data.userId + " connected");
+
+      userSockets.set(
+        ws.data.userId,
+        (userSockets.get(ws.data.userId) ?? 0) + 1,
+      );
+
       ws.subscribe(`user:${ws.data.userId}`);
 
       ws.send(JSON.stringify({ e: "READY", d: { userId: ws.data.userId } }));
     },
 
     message() {},
+
+    close(ws) {
+      console.log(ws.data.userId + " disconnected");
+      const count = (userSockets.get(ws.data.userId) ?? 1) - 1;
+
+      if (count) userSockets.set(ws.data.userId, count);
+      else userSockets.delete(ws.data.userId);
+    },
   },
 });
 
-await redis.psubscribe("rt:*");
-redis.on("pmessage", (_pattern, channel, message) => {
+await sub.psubscribe("rt:*");
+sub.on("pmessage", (_pattern, channel, message) => {
   console.log("publishing to channel", channel, "message", message);
 
   server.publish(channel.slice(3), message);
 });
+
+setInterval(() => {
+  redis.set("gateway:stats", JSON.stringify({ onlineUsers: userSockets.size }));
+}, 10_000);
 
 console.log("websocket server running");
