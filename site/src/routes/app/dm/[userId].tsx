@@ -7,6 +7,7 @@ import {
 import { ArrowUp } from "lucide-solid";
 import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
 import HomeSidebar from "~/components/HomeSidebar";
+import MessageView from "~/components/MessageView";
 import Serverlist from "~/components/ServerList";
 import { getDm, getOlderMessages, readMessage, sendDm } from "~/lib/api/dms";
 import { onEvent } from "~/lib/gateway";
@@ -139,30 +140,7 @@ export default function UserDM() {
           <div class="flex flex-col">
             <For each={list()}>
               {(message, i) => (
-                <Show
-                  when={!doGroup(i())}
-                  fallback={
-                    <p class="text-fg pl-16 hover:bg-hover">
-                      {message.content}
-                    </p>
-                  }
-                >
-                  <div
-                    class="flex hover:bg-hover px-4 py-1"
-                    classList={{ "mt-2": i() > 0 }}
-                  >
-                    <span class="bg-accent rounded-xs size-10 mr-2 justify-center items-center flex font-bold">
-                      {message.author.displayName[0].toUpperCase()}
-                    </span>
-
-                    <div class="flex flex-col">
-                      <p class="text-white leading-4.5 font-semibold">
-                        {message.author.displayName}
-                      </p>
-                      <p class="text-fg">{message.content}</p>
-                    </div>
-                  </div>
-                </Show>
+                <MessageView message={message} doGroup={doGroup(i())} i={i()} />
               )}
             </For>
           </div>
