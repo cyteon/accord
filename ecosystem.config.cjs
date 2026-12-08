@@ -4,8 +4,7 @@ module.exports = {
       name: "accord-site",
       cwd: "./site",
       script: ".output/server/index.mjs",
-      interpreter: "node",
-      node_args: "--env-file=.env",
+      interpreter: "bun",
       env: {
         NODE_ENV: "production",
         PORT: 8013,
