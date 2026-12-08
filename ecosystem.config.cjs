@@ -13,8 +13,9 @@ module.exports = {
     {
       name: "accord-gateway",
       cwd: "./gateway",
-      script: "src/index.ts",
-      interpreter: "bun",
+      script: "bun",
+      args: "src/index.ts",
+      interpreter: "none",
       env: {
         NODE_ENV: "production",
         PORT: 8014,
