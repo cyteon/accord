@@ -17,7 +17,7 @@ module.exports = {
       interpreter: "bun",
       env: {
         NODE_ENV: "production",
-        PORT: 4001,
+        PORT: 8014,
       },
     },
   ],
